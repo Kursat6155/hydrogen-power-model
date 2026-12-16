@@ -4,14 +4,15 @@ type: software
 title: "hydrogen-power-model: a transparent educational model of electricity from hydrogen"
 abstract: >-
   An open, educational reference model of electricity from hydrogen covering an
-  electrolyser, compression storage, a PEM fuel cell, chain round-trip efficiency
-  and simple levelised cost of hydrogen. Default parameters are illustrative and
-  documented in ASSUMPTIONS.md.
+  electrolyser, compression storage, a PEM fuel cell, chain round-trip efficiency,
+  simple levelised cost of hydrogen and a global solar-only hydrogen comparison
+  using PVGIS hourly profiles. Default parameters are illustrative and documented
+  in ASSUMPTIONS.md.
 authors:
   - family-names: Deniz
     given-names: Kürşat
-version: 0.1.0
-date-released: 2026-12-15
+version: 0.2.0
+date-released: 2026-12-16
 repository-code: "https://github.com/Kursat6155/hydrogen-power-model"
 url: "https://kursatdeniz.me"
 license: MIT

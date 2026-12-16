@@ -98,6 +98,10 @@ print(f"Round-trip: {eta_rt:.1%}; LCOH: {lcoh:.2f} EUR/kg")
 - **`h2power.chain`** — power → H₂ → power round-trip efficiency from stage
   efficiencies or cell voltages.
 - **`h2power.economics`** — capital recovery factor and simple LCOH in €/kg.
+- **`h2power.solar_h2`** — hourly PV-only electrolyser dispatch with minimum load
+  and curtailment, annualised solar LCOH with illustrative capex/opex and
+  simplified stack replacement, lower-capex sensitivity overrides and
+  PV/electrolyser ratio optimisation.
 - **Validated inputs** — public functions check ranges and units and raise clear
   `ValueError`/`TypeError` messages.
 - **Example figures** — dark-friendly scripts in `examples/` writing PNGs to
@@ -107,11 +111,61 @@ print(f"Round-trip: {eta_rt:.1%}; LCOH: {lcoh:.2f} EUR/kg")
   python examples/polarization_curve.py
   python examples/round_trip_sankey_or_bar.py
   python examples/lcoh_sensitivity.py
+  python examples/global_solar_h2.py
   ```
 
 | Round-trip loss breakdown (illustrative) | LCOH sensitivity (illustrative) |
 |---|---|
 | ![Loss breakdown](docs/img/round_trip_losses.png) | ![LCOH sensitivity](docs/img/lcoh_sensitivity.png) |
+
+## Global study: where is solar hydrogen cheapest?
+
+![Solar-only hydrogen LCOH by site, sorted, illustrative costs](docs/img/global_lcoh_map_bar.png)
+
+*Illustrative 2026 screening costs, identical for every site, applied to cached
+PVGIS-ERA5 2020 hourly PV output. Lower-capex bars are a sensitivity scenario
+(PV −30 %, electrolyser −50 %), not country-specific prices. Not market data.*
+
+Base-case optimal PV/electrolyser design at eight locations (sorted by LCOH):
+
+| Site | Country | Annual PV yield (kWh/kWp) | Optimal PV/electrolyser ratio | Electrolyser CF | LCOH base (€/kg) | LCOH lower-capex (€/kg) |
+|---|---|---:|---:|---:|---:|---:|
+| Antofagasta | Chile | 1989.9 | 1.75 | 34.1% | 4.81 | 2.77 |
+| NEOM region | Saudi Arabia | 1865.8 | 1.80 | 33.8% | 4.90 | 2.83 |
+| Phoenix | United States | 1859.4 | 1.80 | 33.5% | 4.95 | 2.86 |
+| Pilbara | Australia | 1786.6 | 1.85 | 32.7% | 5.12 | 2.97 |
+| Kashgar (Xinjiang) | China | 1733.3 | 1.95 | 32.5% | 5.26 | 3.06 |
+| Ordos (Inner Mongolia) | China | 1757.1 | 1.90 | 31.4% | 5.40 | 3.14 |
+| Istanbul | Türkiye | 1425.5 | 2.25 | 29.9% | 6.09 | 3.59 |
+| Genova | Italy | 1389.2 | 2.25 | 29.4% | 6.19 | 3.64 |
+
+**Method.** Hourly PV output (AC, kW per kWp) was downloaded once from the EU
+JRC PVGIS v5.3 `seriescalc` API for 2020 (8784 hours) with
+`raddatabase=PVGIS-ERA5`, 1 kWp c-Si, 14 % system loss and optimal tilt/azimuth
+per site; all eight responses reported `PVGIS-ERA5`. The CSVs are cached under
+`data/pvgis/` with URLs, fetch date and attribution in
+[`data/pvgis/SOURCES.md`](data/pvgis/SOURCES.md), so examples run offline. Each
+hour the electrolyser uses `min(PV, rated)` when at least 10 % of rated power,
+otherwise it is off, and excess PV is curtailed (SEC 55 kWh/kg H₂). LCOH
+annualises PV and electrolyser capex with the capital recovery factor at 7 %
+WACC over 25/20 years, plus opex (1 %/2 % of capex per year) and a simplified
+stack-replacement cost (2 % of electrolyser capex per year), divided by annual
+H₂ mass. The illustrative default costs are **PV 600 €/kWp** and **electrolyser
+1200 €/kW, identical for every site** so the comparison isolates the solar
+resource. For each site the PV/electrolyser capacity ratio is swept from 1.0 to
+3.0 and the minimum-LCOH ratio is reported. Lower-capex LCOH applies the
+labelled sensitivity scenario (PV −30 %, electrolyser −50 %) to the same
+base-case design. Full run-generated tables, limitations and the ratio-sweep
+figure are in [`docs/global_solar_h2.md`](docs/global_solar_h2.md) and
+[`docs/img/ratio_sweep.png`](docs/img/ratio_sweep.png).
+
+**Limitations.** Single year only (2020), not a multi-year or typical
+meteorological year; PV-only with no storage, hydrogen buffer or grid
+import/export; identical illustrative capex and no local taxes, subsidies or
+financing; excludes water, compression, storage, transport and grid-connection
+costs; ERA5 is coarse reanalysis data (~0.25° / ~30 km) driving a PV performance
+model, not ground measurements. Treat results as an educational screening
+comparison, not project economics.
 
 ## Assumptions & limitations
 
@@ -133,6 +187,10 @@ All defaults, values, units and rationales are listed in
   replacement, degradation and financing details.
 - Example figures use clearly labelled illustrative inputs, not market data or
   published research results.
+- The global solar study uses one weather year (2020), PV-only dispatch without
+  storage or grid, identical illustrative capex for all sites, no water,
+  transport, compression or storage costs, and coarse ERA5 reanalysis input
+  rather than local measurements.
 - The repository is inspired by the author's B.Sc. graduation project but does
   not reproduce its results.
 
@@ -146,10 +204,14 @@ hydrogen-power-model/
 │   │   └── feature_request.md
 │   └── workflows/
 │       └── ci.yml
+├── data/
+│   └── pvgis/                   # cached PVGIS-ERA5 hourly CSVs + SOURCES.md
 ├── docs/
-│   └── img/                     # PNG figures generated by examples/
+│   ├── img/                     # PNG figures generated by examples/
+│   └── global_solar_h2.md       # run-generated global study results
 ├── examples/
 │   ├── _style.py
+│   ├── global_solar_h2.py
 │   ├── lcoh_sensitivity.py
 │   ├── polarization_curve.py
 │   └── round_trip_sankey_or_bar.py
@@ -162,6 +224,7 @@ hydrogen-power-model/
 │       ├── economics.py
 │       ├── electrolyser.py
 │       ├── fuel_cell.py
+│       ├── solar_h2.py
 │       └── storage.py
 ├── tests/
 │   ├── test_chain.py
@@ -169,7 +232,10 @@ hydrogen-power-model/
 │   ├── test_economics.py
 │   ├── test_electrolyser.py
 │   ├── test_fuel_cell.py
+│   ├── test_solar_h2.py
 │   └── test_storage.py
+├── tools/
+│   └── fetch_pvgis.py           # stdlib urllib downloader/cache (run once)
 ├── ASSUMPTIONS.md
 ├── CHANGELOG.md
 ├── CITATION.cff
@@ -197,7 +263,7 @@ metadata in [`CITATION.cff`](CITATION.cff):
   author  = {Deniz, K{\"u}r{\c{s}}at},
   title   = {hydrogen-power-model: A transparent Python model of electricity from hydrogen},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.2.0},
   url     = {https://github.com/Kursat6155/hydrogen-power-model},
   note    = {Educational reference model; MIT License}
 }
