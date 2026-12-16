@@ -11,6 +11,9 @@ A transparent Python model of electricity from hydrogen — electrolyser, storag
 *Illustrative output from `examples/polarization_curve.py` using the documented
 default PEM parameters; not fitted to a specific commercial stack.*
 
+
+📄 **Project poster:** [PDF](docs/poster/poster.pdf) · [PNG](docs/poster/poster.png) — one-page summary of motivation, method, results and limitations.
+
 ## Why
 
 Hydrogen energy systems are often discussed through headline efficiencies and
