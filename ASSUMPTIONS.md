@@ -117,6 +117,67 @@ Modelling assumptions:
 - All monetary inputs use EUR (€); electricity price is €/kWh and SEC is kWh/kg
   H₂, giving LCOH in €/kg H₂.
 
+## Solar-powered hydrogen (`h2power.solar_h2`)
+
+The global study in v0.2.0 uses PVGIS hourly PV output and the following
+**illustrative 2026 screening assumptions**. The cost defaults are deliberately
+identical for every site so the comparison isolates the solar resource; they
+are not market quotations, country-specific prices or published research
+results.
+
+| Parameter | Default | Unit | Source / rationale |
+|---|---:|---|---|
+| `DEFAULT_SEC_KWH_PER_KG` (`sec_kwh_per_kg`) | 55.0 | kWh/kg H₂ | Illustrative 2026 system specific energy consumption, about 72 % HHV / 61 % LHV efficiency; representative screening value for a modern system, not a specific product. |
+| `DEFAULT_MIN_LOAD_FRAC` (`min_load_frac`) | 0.10 | – (fraction of rated power) | Illustrative minimum stable load; below this the electrolyser is treated as off and that hour's available PV energy is lost. |
+| `DEFAULT_PV_CAPEX_EUR_PER_KWP` | 600 | €/kWp | Illustrative 2026 utility-scale PV turnkey capex screening value, not a market quote. |
+| `DEFAULT_PV_OPEX_FRAC_PER_YEAR` | 0.01 | fraction of PV capex/year | Illustrative fixed O&M assumption (1 %/year). |
+| `DEFAULT_PV_LIFETIME_YEARS` | 25 | years | Illustrative project lifetime for PV. |
+| `DEFAULT_ELECTROLYSER_CAPEX_EUR_PER_KW` | 1200 | €/kW | Illustrative 2026 installed electrolyser system capex screening value, not a market quote. |
+| `DEFAULT_ELECTROLYSER_OPEX_FRAC_PER_YEAR` | 0.02 | fraction of electrolyser capex/year | Illustrative fixed O&M assumption (2 %/year). |
+| `DEFAULT_STACK_REPLACEMENT_FRAC_PER_YEAR` | 0.02 | fraction of electrolyser capex/year | Simplified annual stack-replacement cost fraction (2 %/year); not a detailed stack-lifetime model. |
+| `DEFAULT_ELECTROLYSER_LIFETIME_YEARS` | 20 | years | Illustrative project lifetime for the electrolyser. |
+| `DEFAULT_DISCOUNT_RATE` (WACC) | 0.07 | fraction/year | Illustrative 7 % real discount rate for an educational screening study. |
+| Lower-capex scenario | PV −30 %, electrolyser −50 % | – | Clearly labelled sensitivity scenario (`lower_capex_overrides()`): PV capex 420 €/kWp and electrolyser capex 600 €/kW. It is illustrative only and not attributed to any country's real prices. |
+
+Modelling assumptions (`solar_h2.py`):
+
+- Hourly PV profile is AC output in kW per kWp. For each hour, available
+  electrolyser input is `min(PV, rated)`. If it is at least
+  `min_load_frac * rated` and positive, the electrolyser runs at that power;
+  otherwise it is off. PV above the rated electrolyser power is curtailed, and
+  all available power in below-minimum-load hours is counted as
+  below-min-load loss. The hourly balance is
+  `electrolyser energy = H2 energy + curtailment + below-min-load loss`.
+- Hydrogen mass follows a constant SEC: `annual_hydrogen_kg = annual
+  electrolyser kWh / sec_kwh_per_kg`, assuming each profile value represents
+  one hour. Capacity factor is annual electrolyser kWh divided by
+  `electrolyser_kw × number of hours`.
+- Solar LCOH annualises PV and electrolyser capex with
+  `economics.capital_recovery_factor` using the common discount rate and
+  separate PV / electrolyser lifetimes, adds annual opex and the simplified
+  stack-replacement fraction (both proportional to capex), and divides by
+  annual H₂ mass. PV electricity itself has no separate price because its cost
+  is the annualised PV capex plus opex.
+- The 8-site comparison sweeps PV/electrolyser capacity ratio from 1.0 to 3.0
+  linearly (41 steps by default) and reports the ratio with minimum LCOH.
+- Excluded from solar LCOH: water supply/treatment, hydrogen drying,
+  compression, storage, transport, grid connection, land, taxes, subsidies,
+  inflation, degradation, start-up energy and partial-load efficiency curves.
+
+### PVGIS input data
+
+- Source: EU Joint Research Centre PVGIS v5.3 `seriescalc` API, requested with
+  `raddatabase=PVGIS-ERA5` for every site. The database reported in each
+  response's `inputs.meteo_data.radiation_db` was `PVGIS-ERA5` for all eight
+  sites (recorded in `data/pvgis/SOURCES.md`).
+- Parameters: latitude/longitude as listed in the study, `pvcalculation=1`,
+  `peakpower=1` (1 kWp), `loss=14` (14 %), `startyear=2020`,
+  `endyear=2020`, `outputformat=json`, `optimalangles=1` (optimal tilt and
+  azimuth per site). The cached CSV columns are `time,P_W` where `P_W` is AC
+  output in W per 1 kWp. Year 2020 has 8784 hourly records (leap year).
+- Attribution: PVGIS © European Union, 2001-2026. The repository contains
+  cached CSVs so runtime code and examples do not need network access.
+
 ## Example-only illustrative inputs
 
 The scripts in `examples/` use these clearly labelled illustrative inputs to
@@ -127,6 +188,7 @@ draw figures, not reported results:
 | `polarization_curve.py` | Fuel-cell defaults above | Show voltage and power density versus current density. |
 | `round_trip_sankey_or_bar.py` | Electrolyser 1.8 V, Faradaic efficiency 0.98, compressor efficiency 0.90, fuel cell 0.65 V, LHV basis | Show a loss breakdown that sums to 100 % of input power. |
 | `lcoh_sensitivity.py` | Rated 500 kg/day, capex €600,000, annual opex €18,000, discount rate 8 %, lifetime 20 years, electrolyser 1.8 V / 98 % FE (SEC from model), capacity factors 30 / 50 / 70 %, electricity price 0.02–0.20 €/kWh | Illustrate LCOH sensitivity only. Not market data. |
+| `global_solar_h2.py` | Cached PVGIS-ERA5 2020 hourly PV output for 8 sites; illustrative 2026 solar costs above; 1000 kW reference electrolyser; PV/electrolyser ratio sweep 1.0–3.0 | Generate the global solar LCOH comparison table and figures. Cost assumptions are illustrative, not market data. |
 
 ## Known limitations
 
@@ -139,5 +201,11 @@ draw figures, not reported results:
 - Compression is modelled as ideal isothermal compression with a constant
   efficiency; real multi-stage compression with intercooling is different.
 - LCOH is a simple annualised formula and omits many real project cost items.
+- The global solar study uses one weather year (2020), PV-only dispatch with no
+  storage or grid, identical illustrative capex for every site, no water,
+  transport, compression or storage costs, and coarse ERA5 reanalysis input
+  (about 0.25° / ~30 km grid) driving PVGIS's PV model rather than local ground
+  measurements. Results are for screening and education, not investment
+  decisions.
 - The repository is inspired by the author's B.Sc. graduation project but does
   not reproduce or claim any results from that thesis.

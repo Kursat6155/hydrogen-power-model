@@ -4,6 +4,28 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-16
+
+### Added
+
+- `h2power.solar_h2` module with hourly PV-only electrolyser simulation
+  (`simulate`), annualised solar LCOH with illustrative capex/opex and simplified
+  stack replacement (`lcoh_solar`), a clearly labelled lower-capex sensitivity
+  override helper, and PV/electrolyser ratio sweep (`optimise_ratio`).
+- Cached PVGIS hourly PV output for eight study sites in `data/pvgis/` plus
+  `tools/fetch_pvgis.py` (stdlib `urllib`) and `data/pvgis/SOURCES.md` with URLs,
+  database actually used, fetch date and PVGIS attribution.
+- `examples/global_solar_h2.py` generating `docs/img/global_lcoh_map_bar.png`,
+  `docs/img/ratio_sweep.png` and the run-generated results table in
+  `docs/global_solar_h2.md`.
+- README section "Global study: where is solar hydrogen cheapest?" with method
+  and limitations, solar assumptions in `ASSUMPTIONS.md`, and tests for energy
+  balance, flat-profile analytic cases, capex monotonicity and ratio optimisation.
+
+### Changed
+
+- Package version bumped to 0.2.0; citation metadata updated.
+
 ## [0.1.0] - 2026-12-15
 
 ### Added
