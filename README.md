@@ -248,6 +248,14 @@ hydrogen-power-model/
 └── README.md
 ```
 
+## Related projects
+
+- [robust-energy-design](https://github.com/Kursat6155/robust-energy-design): sizing a green hydrogen plant when costs and weather are uncertain.
+- [microgrid-energy-manager](https://github.com/Kursat6155/microgrid-energy-manager): rules, optimisation and reinforcement learning compared on one microgrid and one unseen year.
+- [energy-supply-routes](https://github.com/Kursat6155/energy-supply-routes): where crude oil and LNG flows go when a maritime chokepoint closes.
+
+All projects by topic: [topic explorer](https://kursat6155.github.io/strategos-portfolio/).
+
 ## Contributing
 
 Contributions are welcome, especially corrections to formulas, clearer
