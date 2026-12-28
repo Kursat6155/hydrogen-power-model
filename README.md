@@ -182,8 +182,8 @@ hydrogen by 10 % only if it costs at most **113–124 €/kWh** across the eight
 sites, and it makes hydrogen cheaper at all (a 0 % saving) below
 **236–262 €/kWh**; under the lower-capex scenario (PV −30 %, electrolyser −50 %)
 those thresholds fall to **55–60 €/kWh** and **131–145 €/kWh**. The site changes
-each threshold by only about ±5 %; the cost of the electrolyser changes it by
-half. The battery mainly keeps an expensive electrolyser busy, so with a cheaper
+each threshold by only about ±5 %; cheaper panels and electrolysers together cut
+it roughly in half. The battery mainly keeps an expensive electrolyser busy, so with a cheaper
 electrolyser the battery must be cheaper too.
 
 All thresholds are **all-in prices per usable kWh**: cells, inverter,
