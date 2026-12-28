@@ -178,6 +178,62 @@ Modelling assumptions (`solar_h2.py`):
 - Attribution: PVGIS © European Union, 2001-2026. The repository contains
   cached CSVs so runtime code and examples do not need network access.
 
+## Battery buffer (`h2power.battery`)
+
+The battery module is a v0.3.0 extension. The v0.2.0 global study above remains
+PV-only with no storage. Battery parameters below are illustrative screening
+assumptions, not measured device data or market prices.
+
+| Parameter | Default | Unit | Source / rationale |
+|---|---:|---|---|
+| `round_trip_efficiency` | 0.90 | – (fraction) | Illustrative AC-side round-trip efficiency; implemented as `eta = sqrt(0.90)` on charge and on discharge. |
+| `max_c_rate` | 0.5 | 1/h | Illustrative power limit `P_b = max_c_rate * battery_hours` (kW per kW of electrolyser). |
+| `battery_opex_frac_per_year` | 0.02 | fraction of battery capex/year | Illustrative fixed O&M assumption (2 %/year), same convention as the electrolyser. |
+| `battery_lifetime_years` | 15 | years | Illustrative battery project lifetime. |
+| `battery_capex_eur_per_kwh` | no default | €/usable kWh | Passed explicitly to `annual_cost`, `best_design` or swept by the example; it is never assumed as a market price. |
+| `min_load_frac` | 0.10 | – (fraction of rated power) | Same electrolyser minimum stable load as `solar_h2`. |
+| `sec_kwh_per_kg` | 55.0 | kWh/kg H₂ | Same constant specific energy consumption as `solar_h2`. |
+
+Modelling assumptions (`battery.py`):
+
+- Everything is expressed per 1 kW of rated electrolyser power. `pv_per_kw`
+  (kWp/kW) and `battery_hours` (usable kWh/kW) may be arrays that broadcast, so
+  one hourly loop evaluates a whole design grid.
+- Hourly dispatch is greedy, with no perfect foresight. With `eta =
+  sqrt(round_trip_efficiency)`, hourly PV `pv_t = pv_per_kw * profile_t` and
+  power limit `P_b = max_c_rate * battery_hours`:
+  1. `available = min(1, pv_t + min(P_b, soc * eta))`.
+  2. The electrolyser runs at `available` if `available >= min_load_frac` and
+     `available > 0`; otherwise it is off (`load = 0`).
+  3. The battery discharges only the gap `max(0, load - pv_t)`; stored energy
+     falls by `discharge / eta`.
+  4. The battery charges from all PV the electrolyser does not use:
+     `charge = min(max(0, pv_t - load), P_b, max(0, E - soc) / eta)`; stored
+     energy rises by `eta * charge`. The remainder is curtailed.
+  5. The year is run twice; totals from the second pass are reported so the year
+     starts with the stored energy with which it ends.
+- Energy balance: `PV = electrolyser + curtailed + battery_loss + net storage
+  change`. `battery_loss_kwh = (1 - eta) * charged + (1 - eta) * discharged / eta`;
+  `cyclic_error_kwh` is the absolute difference between the end and start state
+  of charge on the reported pass.
+- Annual cost per kW:
+  `PV * pv_capex * (CRF_PV + pv_opex) + electrolyser_capex * (CRF_el + el_opex +
+  stack_replacement) + battery_hours * battery_capex * (CRF_battery +
+  battery_opex)`, with the same 7 % discount rate and PV/electrolyser defaults
+  as `solar_h2`. The price is all-in per usable kWh: inverter,
+  balance of plant and installation must be included in it. The 15-year annuity
+  implies replacement at the same price.
+- `required_battery_price` computes the highest battery capex at which a grid
+  design is at least a fraction `saving` cheaper than the best design without a
+  battery: with `L0` the best no-battery LCOH, `A` annual PV + electrolyser
+  cost, `H` annual hydrogen, `k = CRF(r, 15) + battery_opex` and `E` battery
+  hours, `price = max_{E>0} ((1 - saving) * L0 * H - A) / (k * E)`, returning
+  `None` when that maximum is not positive. `best_design` selects the minimum
+  LCOH on the supplied grid, including `E = 0`.
+- Excluded from battery cases: battery and stack degradation, sub-hourly
+  dispatch, hydrogen storage/value for steadier supply, and the
+  water/compression/transport/grid/land costs excluded from the solar study.
+
 ## Example-only illustrative inputs
 
 The scripts in `examples/` use these clearly labelled illustrative inputs to
@@ -189,6 +245,7 @@ draw figures, not reported results:
 | `round_trip_sankey_or_bar.py` | Electrolyser 1.8 V, Faradaic efficiency 0.98, compressor efficiency 0.90, fuel cell 0.65 V, LHV basis | Show a loss breakdown that sums to 100 % of input power. |
 | `lcoh_sensitivity.py` | Rated 500 kg/day, capex €600,000, annual opex €18,000, discount rate 8 %, lifetime 20 years, electrolyser 1.8 V / 98 % FE (SEC from model), capacity factors 30 / 50 / 70 %, electricity price 0.02–0.20 €/kWh | Illustrate LCOH sensitivity only. Not market data. |
 | `global_solar_h2.py` | Cached PVGIS-ERA5 2020 hourly PV output for 8 sites; illustrative 2026 solar costs above; 1000 kW reference electrolyser; PV/electrolyser ratio sweep 1.0–3.0 | Generate the global solar LCOH comparison table and figures. Cost assumptions are illustrative, not market data. |
+| `battery_buffer.py` | Same 8 cached 2020 profiles; illustrative PV/electrolyser costs and lower-capex sensitivity; battery defaults above; PV/electrolyser ratio 1.0–7.0 step 0.05; battery hours 0–18 step 0.5; battery capex swept at 50, 100, 150, 200 and 40–250 €/kWh for the curves | Generate the required battery price and best-design tables plus the two-panel figure. Battery capex is a swept axis, not market data. |
 
 ## Known limitations
 
@@ -201,11 +258,16 @@ draw figures, not reported results:
 - Compression is modelled as ideal isothermal compression with a constant
   efficiency; real multi-stage compression with intercooling is different.
 - LCOH is a simple annualised formula and omits many real project cost items.
-- The global solar study uses one weather year (2020), PV-only dispatch with no
-  storage or grid, identical illustrative capex for every site, no water,
+- The global solar study (v0.2.0) uses one weather year (2020), PV-only dispatch
+  with no storage or grid, identical illustrative capex for every site, no water,
   transport, compression or storage costs, and coarse ERA5 reanalysis input
   (about 0.25° / ~30 km grid) driving PVGIS's PV model rather than local ground
   measurements. Results are for screening and education, not investment
   decisions.
+- The battery study (v0.3.0) adds a greedy hourly battery on the same one weather
+  year (2020), constant SEC, no battery or stack degradation, hourly steps,
+  identical illustrative costs for every site, usable battery capacity priced,
+  no value for steadier hydrogen supply and a grid search (PV ratio 1.0–7.0,
+  battery hours 0–18 h). It is a screening comparison, not a project design.
 - The repository is inspired by the author's B.Sc. graduation project but does
   not reproduce or claim any results from that thesis.

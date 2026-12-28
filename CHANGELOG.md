@@ -4,6 +4,29 @@ All notable changes to this project are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-28
+
+### Added
+
+- `h2power.battery` module with a greedy hourly battery dispatch between PV and
+  a 1 kW electrolyser (`simulate_battery`, vectorised over PV ratio and battery
+  capacity grids, cyclic two-pass warm start), annualised PV/electrolyser/battery
+  cost (`annual_cost`), break-even battery price for a target LCOH saving
+  (`required_battery_price`) and grid-search design selection (`best_design`).
+- `examples/battery_buffer.py` generating the eight-site battery results table
+  in `docs/battery_buffer.md` and the two-panel figure
+  `docs/img/battery_buffer.png`.
+- README section "Does a battery make solar hydrogen cheaper?" with the
+  required-price answer, figure, site table and limitations; battery assumptions
+  and dispatch rule in `ASSUMPTIONS.md`.
+- `tests/test_battery.py` covering the hand-computed four-hour example, zero-battery
+  reproduction of v0.2.0 results, energy balance, monotonicity, a sparse HiGHS
+  perfect-foresight LP bound, required-price consistency and input validation.
+
+### Changed
+
+- Package version bumped to 0.3.0; citation metadata updated.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

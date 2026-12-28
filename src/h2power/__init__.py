@@ -5,11 +5,12 @@ power-to-H2-to-power chain efficiency, and simple LCOH economics. Every
 default parameter is documented in ``ASSUMPTIONS.md``.
 """
 
-from . import chain, constants, economics, electrolyser, fuel_cell, solar_h2, storage
+from . import battery, chain, constants, economics, electrolyser, fuel_cell, solar_h2, storage
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
+    "battery",
     "chain",
     "constants",
     "economics",
