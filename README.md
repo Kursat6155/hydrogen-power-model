@@ -1,6 +1,6 @@
-# hydrogen-power-model
+# Hydrogen Power Model: Efficiency and Cost of Electricity Stored as Hydrogen
 
-A transparent Python model of electricity from hydrogen — electrolyser, storage, fuel cell and levelised cost — with every assumption written down.
+A transparent Python model of electricity from hydrogen covering the electrolyser, storage, fuel cell and levelised cost, with every assumption written down.
 
 [![CI](https://github.com/Kursat6155/hydrogen-power-model/actions/workflows/ci.yml/badge.svg)](https://github.com/Kursat6155/hydrogen-power-model/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -343,6 +343,12 @@ hydrogen-power-model/
 - [energy-supply-routes](https://github.com/Kursat6155/energy-supply-routes): where crude oil and LNG flows go when a maritime chokepoint closes.
 
 All projects by topic: [topic explorer](https://kursat6155.github.io/strategos-portfolio/).
+
+## Related simulations
+
+- [Chemical Kinetics](https://eigenarium.com/en/sim/chemical-kinetics/): activation energy and reaction rates, the origin of activation losses in fuel cells.
+
+[Eigenarium](https://eigenarium.com/en/) is my free, open collection of interactive science simulations.
 
 ## Contributing
 
